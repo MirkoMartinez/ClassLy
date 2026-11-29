@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -61,6 +62,13 @@ public class ScheduleFragment extends Fragment implements ScheduleAdapter.OnClas
         viewModel.getUiState().observe(getViewLifecycleOwner(), state -> {
             if (binding != null) {
                 binding.progressBar.setVisibility(state == com.example.classly.ui.viewmodels.UiState.LOADING ? View.VISIBLE : View.GONE);
+            }
+        });
+
+        // Observar canal de errores del ViewModel
+        viewModel.getErrorMessage().observe(getViewLifecycleOwner(), errorMsg -> {
+            if (errorMsg != null && getContext() != null) {
+                Toast.makeText(getContext(), "Error: " + errorMsg, Toast.LENGTH_SHORT).show();
             }
         });
 

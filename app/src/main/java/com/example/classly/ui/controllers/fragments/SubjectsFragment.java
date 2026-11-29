@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -61,6 +62,13 @@ public class SubjectsFragment extends Fragment implements SubjectsAdapter.OnSubj
             }
         });
 
+        // Observar canal de errores del ViewModel
+        viewModel.getErrorMessage().observe(getViewLifecycleOwner(), errorMsg -> {
+            if (errorMsg != null && getContext() != null) {
+                Toast.makeText(getContext(), "Error: " + errorMsg, Toast.LENGTH_SHORT).show();
+            }
+        });
+
         // Botón flotante para añadir materia
         binding.fabAddSubject.setOnClickListener(v -> showAddSubjectDialog(null));
 
@@ -105,30 +113,34 @@ public class SubjectsFragment extends Fragment implements SubjectsAdapter.OnSubj
                 .setTitle(subjectToEdit == null ? getString(R.string.dialog_add_subject) : getString(R.string.dialog_edit_subject))
                 .setView(dialogBinding.getRoot())
                 .setPositiveButton(subjectToEdit == null ? getString(R.string.action_add) : getString(R.string.action_save), (dialog, which) -> {
-                    String name = dialogBinding.etName.getText().toString();
-                    String hoursStr = dialogBinding.etHours.getText().toString();
-                    String gradeStr = dialogBinding.etGrade.getText().toString();
-                    String partialsCountStr = dialogBinding.etPartialsCount.getText().toString();
-                    boolean isPromotional = dialogBinding.switchPromotional.isChecked();
-                    String promotionGradeStr = dialogBinding.etPromotionGrade.getText().toString();
+                    try {
+                        String name = dialogBinding.etName.getText().toString();
+                        String hoursStr = dialogBinding.etHours.getText().toString();
+                        String gradeStr = dialogBinding.etGrade.getText().toString();
+                        String partialsCountStr = dialogBinding.etPartialsCount.getText().toString();
+                        boolean isPromotional = dialogBinding.switchPromotional.isChecked();
+                        String promotionGradeStr = dialogBinding.etPromotionGrade.getText().toString();
 
-                    int hours = hoursStr.isEmpty() ? 0 : Integer.parseInt(hoursStr);
-                    double grade = gradeStr.isEmpty() ? 0.0 : Double.parseDouble(gradeStr);
-                    int partialsCount = partialsCountStr.isEmpty() ? 2 : Integer.parseInt(partialsCountStr);
-                    double promotionGrade = (isPromotional && !promotionGradeStr.isEmpty()) ? Double.parseDouble(promotionGradeStr) : 0.0;
+                        int hours = hoursStr.isEmpty() ? 0 : Integer.parseInt(hoursStr);
+                        double grade = gradeStr.isEmpty() ? 0.0 : Double.parseDouble(gradeStr);
+                        int partialsCount = partialsCountStr.isEmpty() ? 2 : Integer.parseInt(partialsCountStr);
+                        double promotionGrade = (isPromotional && !promotionGradeStr.isEmpty()) ? Double.parseDouble(promotionGradeStr) : 0.0;
 
-                    if (!name.isEmpty()) {
-                        if (subjectToEdit == null) {
-                            viewModel.addSubject(new SubjectInfo(name, hours, grade, isPromotional, promotionGrade, partialsCount));
-                        } else {
-                            subjectToEdit.setName(name);
-                            subjectToEdit.setHours(hours);
-                            subjectToEdit.setAverageGrade(grade);
-                            subjectToEdit.setPartialsCount(partialsCount);
-                            subjectToEdit.setPromotional(isPromotional);
-                            subjectToEdit.setPromotionGrade(promotionGrade);
-                            viewModel.updateSubject(subjectToEdit);
+                        if (!name.isEmpty()) {
+                            if (subjectToEdit == null) {
+                                viewModel.addSubject(new SubjectInfo(name, hours, grade, isPromotional, promotionGrade, partialsCount));
+                            } else {
+                                subjectToEdit.setName(name);
+                                subjectToEdit.setHours(hours);
+                                subjectToEdit.setAverageGrade(grade);
+                                subjectToEdit.setPartialsCount(partialsCount);
+                                subjectToEdit.setPromotional(isPromotional);
+                                subjectToEdit.setPromotionGrade(promotionGrade);
+                                viewModel.updateSubject(subjectToEdit);
+                            }
                         }
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(requireContext(), getString(R.string.toast_invalid_number), Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton(getString(R.string.action_cancel), null)

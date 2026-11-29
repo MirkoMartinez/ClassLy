@@ -122,4 +122,13 @@
     <string name="dialog_delete_assignment_msg">¿Estás seguro de que quieres eliminar este trabajo práctico?</string>
     <string name="no_assignments_selected_date">No hay entregas para la fecha seleccionada</string>
     <string name="btn_add_assignment">Nuevo TP</string>
+    <string name="error_invalid_email">Formato de correo electrónico inválido</string>
+    <string name="error_short_password">La contraseña debe tener al menos 6 caracteres</string>
+    <string name="home_no_classes">Sin clases programadas</string>
+    <string name="home_no_exams">No hay exámenes próximos</string>
+    <string name="welcome_user">¡Hola, %1$s!</string>
+    <string name="calendar_exams_header">Exámenes en esta fecha</string>
+    <string name="calendar_assignments_header">Trabajos Prácticos (TPs) en esta fecha</string>
+    <string name="calendar_no_events">No hay exámenes ni TPs para la fecha seleccionada</string>
+    <string name="toast_invalid_number">Formato numérico inválido</string>
 </resources>

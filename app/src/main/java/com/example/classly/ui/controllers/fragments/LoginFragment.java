@@ -18,6 +18,7 @@ import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
 import androidx.fragment.app.Fragment;
 import com.example.classly.R;
+import com.example.classly.data.local.UserPreferencesHelper;
 import com.example.classly.ui.controllers.activities.MainActivity;
 import com.example.classly.databinding.FragmentLoginBinding;
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
@@ -30,6 +31,7 @@ import java.util.concurrent.Executors;
  * Fragmento de inicio de sesión (Login).
  * Permite autenticarse mediante correo y contraseña (con validación estricta de formato y seguridad)
  * o a través de Google Sign-In con Credential Manager API.
+ * Guarda las credenciales y el estado de sesión en SharedPreferences (UserPreferencesHelper).
  */
 public class LoginFragment extends Fragment {
 
@@ -60,10 +62,16 @@ public class LoginFragment extends Fragment {
             if (TextUtils.isEmpty(email) || TextUtils.isEmpty(password)) {
                 Toast.makeText(getContext(), getString(R.string.toast_empty_fields), Toast.LENGTH_SHORT).show();
             } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                Toast.makeText(getContext(), "Formato de correo electrónico inválido", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), getString(R.string.error_invalid_email), Toast.LENGTH_SHORT).show();
             } else if (password.length() < 6) {
-                Toast.makeText(getContext(), "La contraseña debe tener al menos 6 caracteres", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), getString(R.string.error_short_password), Toast.LENGTH_SHORT).show();
             } else {
+                // Guardar usuario y token de sesión en SharedPreferences (UserPreferencesHelper)
+                String userName = email.contains("@") ? email.substring(0, email.indexOf("@")) : email;
+                UserPreferencesHelper userPrefs = new UserPreferencesHelper(requireContext());
+                userPrefs.saveUserName(userName);
+                userPrefs.saveSessionToken("session_" + System.currentTimeMillis());
+
                 ((MainActivity) requireActivity()).navigateToMain();
             }
         });
@@ -125,6 +133,10 @@ public class LoginFragment extends Fragment {
             Log.d(TAG, "Google ID Token: " + idToken);
             
             new Handler(Looper.getMainLooper()).post(() -> {
+                UserPreferencesHelper userPrefs = new UserPreferencesHelper(requireContext());
+                userPrefs.saveUserName(displayName != null ? displayName : "Estudiante");
+                userPrefs.saveSessionToken("google_session_" + System.currentTimeMillis());
+
                 Toast.makeText(getContext(), getString(R.string.toast_welcome, displayName), Toast.LENGTH_SHORT).show();
                 ((MainActivity) requireActivity()).navigateToMain();
             });

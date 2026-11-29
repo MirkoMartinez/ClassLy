@@ -12,12 +12,11 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.classly.R;
 import com.example.classly.databinding.FragmentHomeBinding;
 import com.example.classly.ui.viewmodels.HomeViewModel;
-import com.example.classly.ui.viewmodels.UiState;
 
 /**
  * Fragmento de la pantalla principal (Dashboard/Home).
- * Utiliza HomeViewModel para cargar de forma asincrónica (hilos secundarios)
- * la próxima clase y el examen más próximo, aplicando arquitectura MVVM estricta.
+ * Utiliza HomeViewModel para cargar de forma asincrónica (hilos secundarios con ExecutorService)
+ * la próxima clase, el examen más próximo, el nombre del estudiante desde SharedPreferences y la API de Retrofit.
  */
 public class HomeFragment extends Fragment {
 
@@ -37,25 +36,33 @@ public class HomeFragment extends Fragment {
 
         viewModel = new ViewModelProvider(this).get(HomeViewModel.class);
 
-        // Observar datos de forma reactiva
+        // Observar el nombre del estudiante cargado desde SharedPreferences
+        viewModel.getStudentName().observe(getViewLifecycleOwner(), name -> {
+            if (binding != null && name != null) {
+                binding.tvWelcome.setText(getString(R.string.welcome_user, name));
+            }
+        });
+
+        // Observar datos de la próxima clase de forma reactiva
         viewModel.getNextClass().observe(getViewLifecycleOwner(), nextClass -> {
             if (binding != null && nextClass != null) {
                 binding.tvNextClassSubject.setText(nextClass.getSubject());
                 binding.tvNextClassTime.setText(nextClass.getTime());
                 binding.tvNextClassRoom.setText(nextClass.getRoom());
             } else if (binding != null) {
-                binding.tvNextClassSubject.setText("Sin clases programadas");
+                binding.tvNextClassSubject.setText(getString(R.string.home_no_classes));
                 binding.tvNextClassTime.setText("-");
                 binding.tvNextClassRoom.setText("-");
             }
         });
 
+        // Observar datos del examen más cercano
         viewModel.getNearestExam().observe(getViewLifecycleOwner(), nearestExam -> {
             if (binding != null && nearestExam != null) {
                 binding.tvNearestExam.setText(nearestExam.getSubject() + " (" + nearestExam.getType() + ")");
                 binding.tvDaysRemaining.setText(getString(R.string.adapter_days_remaining, nearestExam.getDaysRemaining()));
             } else if (binding != null) {
-                binding.tvNearestExam.setText("No hay exámenes próximos");
+                binding.tvNearestExam.setText(getString(R.string.home_no_exams));
                 binding.tvDaysRemaining.setText("");
             }
         });
@@ -67,14 +74,14 @@ public class HomeFragment extends Fragment {
             }
         });
 
-        viewModel.loadHomeData();
+        viewModel.loadHomeData(getContext());
     }
 
     @Override
     public void onResume() {
         super.onResume();
         if (viewModel != null) {
-            viewModel.loadHomeData();
+            viewModel.loadHomeData(getContext());
         }
     }
 

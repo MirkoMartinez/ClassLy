@@ -1,6 +1,8 @@
-- `[x]` Crear `HomeViewModel.java` y `CalendarViewModel.java`
-- `[x]` Refactorizar `HomeFragment.java` y `CalendarFragment.java` para usar ViewModels e hilos secundarios
-- `[x]` Observar `errorMessageLiveData` en todos los fragmentos principales (Schedule, Exams, Subjects, Home, Calendar)
-- `[x]` Aplicar validaciones defensivas contra `NumberFormatException` en diálogos de entrada numérica
-- `[x]` Mejorar validaciones en `LoginFragment.java` y `RegisterFragment.java` (Patterns.EMAIL_ADDRESS y password length)
-- `[x]` Verificar compilación exitosa mediante Gradle build (`app:assembleDebug`)
+- `[ ]` Integrar `UserPreferencesHelper` en `LoginFragment.java`, `RegisterFragment.java` y `HomeViewModel.java`
+- `[ ]` Integrar `RetrofitClient`, `ApiService` y `NetworkUtils` en `HomeViewModel.java` y mostrar tarjeta remota en `HomeFragment.java`
+- `[ ]` Refactorizar `CalendarViewModel.java` y `CalendarFragment.java` eliminando violaciones de MVVM (cero llamadas directas a DataRepository desde la vista)
+- `[ ]` Observar `errorMessageLiveData` en `ExamsFragment.java`, `ScheduleFragment.java`, `SubjectsFragment.java`, `CalendarFragment.java` y `HomeFragment.java`
+- `[ ]` Añadir protección contra `NumberFormatException` en todos los diálogos de edición/creación
+- `[ ]` Mover textos hardcodeados señalados a `strings.xml`
+- `[ ]` Comentar minuciosamente en español todo el código fuente para el examen final
+- `[ ]` Verificar compilación exitosa mediante Gradle build (`app:assembleDebug`)

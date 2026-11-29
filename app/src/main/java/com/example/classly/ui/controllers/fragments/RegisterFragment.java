@@ -10,13 +10,14 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import com.example.classly.R;
+import com.example.classly.data.local.UserPreferencesHelper;
 import com.example.classly.ui.controllers.activities.MainActivity;
 import com.example.classly.databinding.FragmentRegisterBinding;
 
 /**
  * Fragmento de registro de nuevos usuarios en la aplicación.
  * Valida los campos obligatorios con validación estricta (Patterns.EMAIL_ADDRESS y seguridad de contraseña)
- * y permite regresar a la pantalla de inicio de sesión.
+ * y almacena el perfil en SharedPreferences (UserPreferencesHelper).
  */
 public class RegisterFragment extends Fragment {
 
@@ -44,10 +45,15 @@ public class RegisterFragment extends Fragment {
                 TextUtils.isEmpty(email) || TextUtils.isEmpty(password)) {
                 Toast.makeText(getContext(), getString(R.string.toast_empty_fields), Toast.LENGTH_SHORT).show();
             } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                Toast.makeText(getContext(), "Formato de correo electrónico inválido", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), getString(R.string.error_invalid_email), Toast.LENGTH_SHORT).show();
             } else if (password.length() < 6) {
-                Toast.makeText(getContext(), "La contraseña debe tener al menos 6 caracteres", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), getString(R.string.error_short_password), Toast.LENGTH_SHORT).show();
             } else {
+                // Guardar nombre de usuario en SharedPreferences
+                UserPreferencesHelper userPrefs = new UserPreferencesHelper(requireContext());
+                userPrefs.saveUserName(name + " " + surname);
+                userPrefs.saveSessionToken("session_" + System.currentTimeMillis());
+
                 ((MainActivity) requireActivity()).navigateToMain();
             }
         });

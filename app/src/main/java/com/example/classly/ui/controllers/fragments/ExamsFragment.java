@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -63,6 +64,13 @@ public class ExamsFragment extends Fragment implements ExamsAdapter.OnExamAction
             }
         });
 
+        // Observar canal de errores del ViewModel
+        viewModel.getErrorMessage().observe(getViewLifecycleOwner(), errorMsg -> {
+            if (errorMsg != null && getContext() != null) {
+                Toast.makeText(getContext(), "Error: " + errorMsg, Toast.LENGTH_SHORT).show();
+            }
+        });
+
         // Botón flotante para añadir un nuevo examen
         binding.fabAddExam.setOnClickListener(v -> showAddExamDialog(null));
 
@@ -112,26 +120,30 @@ public class ExamsFragment extends Fragment implements ExamsAdapter.OnExamAction
                 .setTitle(examToEdit == null ? getString(R.string.dialog_add_exam) : getString(R.string.dialog_edit_exam))
                 .setView(dialogBinding.getRoot())
                 .setPositiveButton(examToEdit == null ? getString(R.string.action_add) : getString(R.string.action_save), (dialog, which) -> {
-                    String subject = dialogBinding.etSubject.getText().toString();
-                    String date = dialogBinding.etDate.getText().toString();
-                    String type = dialogBinding.etType.getText().toString();
-                    String topic = dialogBinding.etTopic.getText().toString();
-                    String gradeStr = dialogBinding.etGrade.getText().toString();
-                    Double grade = gradeStr.isEmpty() ? null : Double.parseDouble(gradeStr);
+                    try {
+                        String subject = dialogBinding.etSubject.getText().toString();
+                        String date = dialogBinding.etDate.getText().toString();
+                        String type = dialogBinding.etType.getText().toString();
+                        String topic = dialogBinding.etTopic.getText().toString();
+                        String gradeStr = dialogBinding.etGrade.getText().toString();
+                        Double grade = gradeStr.isEmpty() ? null : Double.parseDouble(gradeStr);
 
-                    if (!subject.isEmpty()) {
-                        if (examToEdit == null) {
-                            ExamInfo newExam = new ExamInfo(subject, date, type, topic);
-                            newExam.setGrade(grade);
-                            viewModel.addExam(newExam);
-                        } else {
-                            examToEdit.setSubject(subject);
-                            examToEdit.setDate(date);
-                            examToEdit.setType(type);
-                            examToEdit.setTopic(topic);
-                            examToEdit.setGrade(grade);
-                            viewModel.updateExam(examToEdit);
+                        if (!subject.isEmpty()) {
+                            if (examToEdit == null) {
+                                ExamInfo newExam = new ExamInfo(subject, date, type, topic);
+                                newExam.setGrade(grade);
+                                viewModel.addExam(newExam);
+                            } else {
+                                examToEdit.setSubject(subject);
+                                examToEdit.setDate(date);
+                                examToEdit.setType(type);
+                                examToEdit.setTopic(topic);
+                                examToEdit.setGrade(grade);
+                                viewModel.updateExam(examToEdit);
+                            }
                         }
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(requireContext(), getString(R.string.toast_invalid_number), Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton(getString(R.string.action_cancel), null)

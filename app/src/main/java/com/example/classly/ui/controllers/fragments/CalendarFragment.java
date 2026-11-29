@@ -14,7 +14,6 @@ import androidx.appcompat.app.AlertDialog;
 import com.example.classly.R;
 import com.example.classly.data.models.AssignmentInfo;
 import com.example.classly.data.models.ExamInfo;
-import com.example.classly.data.repository.DataRepository;
 import com.example.classly.databinding.FragmentCalendarBinding;
 import com.example.classly.databinding.DialogAddAssignmentBinding;
 import com.example.classly.databinding.DialogAddExamBinding;
@@ -36,7 +35,7 @@ import java.util.Locale;
 /**
  * Fragmento que muestra un calendario interactivo (MaterialCalendarView)
  * para visualizar exámenes y trabajos prácticos programados por fecha.
- * Utiliza CalendarViewModel para separar la lógica de negocio y asincronismo (MVVM estricta).
+ * Utiliza CalendarViewModel para separar de forma estricta la lógica de negocio y asincronismo (MVVM).
  */
 public class CalendarFragment extends Fragment implements ExamsAdapter.OnExamActionListener, AssignmentsAdapter.OnAssignmentActionListener {
 
@@ -69,7 +68,7 @@ public class CalendarFragment extends Fragment implements ExamsAdapter.OnExamAct
         assignmentsAdapter = new AssignmentsAdapter(new ArrayList<>(), this);
         binding.rvCalendarAssignments.setAdapter(assignmentsAdapter);
 
-        // Observar datos de forma reactiva
+        // Observar datos para actualizar la UI de forma reactiva
         viewModel.getExamsForDate().observe(getViewLifecycleOwner(), exams -> {
             examsAdapter.updateData(exams);
             updateVisibility();
@@ -80,6 +79,16 @@ public class CalendarFragment extends Fragment implements ExamsAdapter.OnExamAct
             updateVisibility();
         });
 
+        // Observar eventos globales de exámenes y TPs para actualizar decoradores del calendario
+        viewModel.getAllExams().observe(getViewLifecycleOwner(), allExams -> {
+            highlightEventDays(allExams, viewModel.getAllAssignments().getValue());
+        });
+
+        viewModel.getAllAssignments().observe(getViewLifecycleOwner(), allAssignments -> {
+            highlightEventDays(viewModel.getAllExams().getValue(), allAssignments);
+        });
+
+        // Observar errores asíncronos
         viewModel.getErrorMessage().observe(getViewLifecycleOwner(), errorMsg -> {
             if (errorMsg != null && getContext() != null) {
                 Toast.makeText(getContext(), "Error: " + errorMsg, Toast.LENGTH_SHORT).show();
@@ -97,7 +106,7 @@ public class CalendarFragment extends Fragment implements ExamsAdapter.OnExamAct
 
         binding.fabAddAssignment.setOnClickListener(v -> showAddAssignmentDialog(null));
 
-        highlightEventDays();
+        viewModel.loadAllEventDays();
     }
 
     private void updateSelectedDate(int year, int month, int dayOfMonth) {
@@ -105,30 +114,31 @@ public class CalendarFragment extends Fragment implements ExamsAdapter.OnExamAct
         viewModel.loadEventsForDate(selectedDateStr);
     }
 
-    private void highlightEventDays() {
+    private void highlightEventDays(List<ExamInfo> allExams, List<AssignmentInfo> allAssignments) {
         if (binding == null) return;
         binding.calendarView.removeDecorators();
 
-        List<ExamInfo> allExams = DataRepository.getInstance().getExams();
-        List<AssignmentInfo> allAssignments = DataRepository.getInstance().getAssignments();
-
         List<CalendarDay> examDays = new ArrayList<>();
-        for (ExamInfo exam : allExams) {
-            String[] parts = exam.getDate().split("-");
-            if (parts.length == 3) {
-                try {
-                    examDays.add(CalendarDay.from(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])));
-                } catch (Exception ignored) {}
+        if (allExams != null) {
+            for (ExamInfo exam : allExams) {
+                String[] parts = exam.getDate().split("-");
+                if (parts.length == 3) {
+                    try {
+                        examDays.add(CalendarDay.from(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])));
+                    } catch (Exception ignored) {}
+                }
             }
         }
 
         List<CalendarDay> assignmentDays = new ArrayList<>();
-        for (AssignmentInfo assignment : allAssignments) {
-            String[] parts = assignment.getDate().split("-");
-            if (parts.length == 3) {
-                try {
-                    assignmentDays.add(CalendarDay.from(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])));
-                } catch (Exception ignored) {}
+        if (allAssignments != null) {
+            for (AssignmentInfo assignment : allAssignments) {
+                String[] parts = assignment.getDate().split("-");
+                if (parts.length == 3) {
+                    try {
+                        assignmentDays.add(CalendarDay.from(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])));
+                    } catch (Exception ignored) {}
+                }
             }
         }
 
@@ -196,7 +206,7 @@ public class CalendarFragment extends Fragment implements ExamsAdapter.OnExamAct
                                 AssignmentInfo newAssignment = new AssignmentInfo(subject, date, title, description);
                                 newAssignment.setSubmitted(isSubmitted);
                                 newAssignment.setGrade(grade);
-                                DataRepository.getInstance().addAssignment(newAssignment);
+                                viewModel.addAssignment(newAssignment, selectedDateStr);
                             } else {
                                 assignmentToEdit.setSubject(subject);
                                 assignmentToEdit.setTitle(title);
@@ -204,13 +214,11 @@ public class CalendarFragment extends Fragment implements ExamsAdapter.OnExamAct
                                 assignmentToEdit.setDescription(description);
                                 assignmentToEdit.setSubmitted(isSubmitted);
                                 assignmentToEdit.setGrade(grade);
-                                DataRepository.getInstance().updateAssignment(assignmentToEdit);
+                                viewModel.updateAssignment(assignmentToEdit, selectedDateStr);
                             }
-                            highlightEventDays();
-                            viewModel.loadEventsForDate(selectedDateStr);
                         }
                     } catch (NumberFormatException e) {
-                        Toast.makeText(requireContext(), "Formato numérico inválido en la nota", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(requireContext(), getString(R.string.toast_invalid_number), Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton(getString(R.string.action_cancel), null)
@@ -237,9 +245,9 @@ public class CalendarFragment extends Fragment implements ExamsAdapter.OnExamAct
         });
 
         new AlertDialog.Builder(requireContext())
-                .setTitle("Editar Examen")
+                .setTitle(getString(R.string.dialog_edit_exam))
                 .setView(dialogBinding.getRoot())
-                .setPositiveButton("Guardar", (dialog, which) -> {
+                .setPositiveButton(getString(R.string.action_save), (dialog, which) -> {
                     try {
                         String subject = dialogBinding.etSubject.getText().toString();
                         String date = dialogBinding.etDate.getText().toString();
@@ -254,28 +262,25 @@ public class CalendarFragment extends Fragment implements ExamsAdapter.OnExamAct
                             examInfo.setType(type);
                             examInfo.setTopic(topic);
                             examInfo.setGrade(grade);
-                            DataRepository.getInstance().updateExam(examInfo);
-                            highlightEventDays();
-                            viewModel.loadEventsForDate(selectedDateStr);
+                            viewModel.updateExam(examInfo, selectedDateStr);
                         }
                     } catch (NumberFormatException e) {
-                        Toast.makeText(requireContext(), "Formato numérico inválido en la nota", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(requireContext(), getString(R.string.toast_invalid_number), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(getString(R.string.action_cancel), null)
                 .show();
     }
 
     @Override
     public void onDelete(ExamInfo examInfo) {
         new AlertDialog.Builder(requireContext())
-                .setTitle("Eliminar Examen")
-                .setMessage("¿Estás seguro de que quieres eliminar este examen?")
-                .setPositiveButton("Eliminar", (dialog, which) -> {
+                .setTitle(getString(R.string.dialog_delete_exam_title))
+                .setMessage(getString(R.string.dialog_delete_exam_msg))
+                .setPositiveButton(getString(R.string.action_delete), (dialog, which) -> {
                     viewModel.deleteExam(examInfo.getId(), selectedDateStr);
-                    highlightEventDays();
                 })
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(getString(R.string.action_cancel), null)
                 .show();
     }
 
@@ -291,9 +296,8 @@ public class CalendarFragment extends Fragment implements ExamsAdapter.OnExamAct
                 .setMessage(getString(R.string.dialog_delete_assignment_msg))
                 .setPositiveButton(getString(R.string.action_delete), (dialog, which) -> {
                     viewModel.deleteAssignment(assignmentInfo.getId(), selectedDateStr);
-                    highlightEventDays();
                 })
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(getString(R.string.action_cancel), null)
                 .show();
     }
 
