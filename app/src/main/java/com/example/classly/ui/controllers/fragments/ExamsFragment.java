@@ -54,12 +54,14 @@ public class ExamsFragment extends Fragment implements ExamsAdapter.OnExamAction
 
         // Observar LiveData de exámenes de forma reactiva
         viewModel.getExams().observe(getViewLifecycleOwner(), exams -> {
-            adapter.updateData(exams);
+            if (adapter != null) {
+                adapter.updateData(exams != null ? exams : new ArrayList<>());
+            }
         });
 
         // Observar máquina de estados (UiState) para el ProgressBar
         viewModel.getUiState().observe(getViewLifecycleOwner(), state -> {
-            if (binding != null) {
+            if (binding != null && binding.progressBar != null) {
                 binding.progressBar.setVisibility(state == com.example.classly.ui.viewmodels.UiState.LOADING ? View.VISIBLE : View.GONE);
             }
         });
@@ -86,7 +88,7 @@ public class ExamsFragment extends Fragment implements ExamsAdapter.OnExamAction
     }
 
     /**
-     * Muestra el diálogo para añadir o editar un examen.
+     * Muestra el diálogo para añadir o editar un examen con protección nula estricta.
      *
      * @param examToEdit Objeto ExamInfo a editar, o null si se trata de un nuevo registro.
      */
@@ -94,10 +96,10 @@ public class ExamsFragment extends Fragment implements ExamsAdapter.OnExamAction
         DialogAddExamBinding dialogBinding = DialogAddExamBinding.inflate(getLayoutInflater());
 
         if (examToEdit != null) {
-            dialogBinding.etSubject.setText(examToEdit.getSubject());
-            dialogBinding.etDate.setText(examToEdit.getDate());
-            dialogBinding.etType.setText(examToEdit.getType());
-            dialogBinding.etTopic.setText(examToEdit.getTopic());
+            dialogBinding.etSubject.setText(examToEdit.getSubject() != null ? examToEdit.getSubject() : "");
+            dialogBinding.etDate.setText(examToEdit.getDate() != null ? examToEdit.getDate() : "");
+            dialogBinding.etType.setText(examToEdit.getType() != null ? examToEdit.getType() : "");
+            dialogBinding.etTopic.setText(examToEdit.getTopic() != null ? examToEdit.getTopic() : "");
             if (examToEdit.getGrade() != null) {
                 dialogBinding.etGrade.setText(String.valueOf(examToEdit.getGrade()));
             }
@@ -121,11 +123,11 @@ public class ExamsFragment extends Fragment implements ExamsAdapter.OnExamAction
                 .setView(dialogBinding.getRoot())
                 .setPositiveButton(examToEdit == null ? getString(R.string.action_add) : getString(R.string.action_save), (dialog, which) -> {
                     try {
-                        String subject = dialogBinding.etSubject.getText().toString();
-                        String date = dialogBinding.etDate.getText().toString();
-                        String type = dialogBinding.etType.getText().toString();
-                        String topic = dialogBinding.etTopic.getText().toString();
-                        String gradeStr = dialogBinding.etGrade.getText().toString();
+                        String subject = (dialogBinding.etSubject.getText() != null) ? dialogBinding.etSubject.getText().toString().trim() : "";
+                        String date = (dialogBinding.etDate.getText() != null) ? dialogBinding.etDate.getText().toString().trim() : "";
+                        String type = (dialogBinding.etType.getText() != null) ? dialogBinding.etType.getText().toString().trim() : "";
+                        String topic = (dialogBinding.etTopic.getText() != null) ? dialogBinding.etTopic.getText().toString().trim() : "";
+                        String gradeStr = (dialogBinding.etGrade.getText() != null) ? dialogBinding.etGrade.getText().toString().trim() : "";
                         Double grade = gradeStr.isEmpty() ? null : Double.parseDouble(gradeStr);
 
                         if (!subject.isEmpty()) {
@@ -141,9 +143,13 @@ public class ExamsFragment extends Fragment implements ExamsAdapter.OnExamAction
                                 examToEdit.setGrade(grade);
                                 viewModel.updateExam(examToEdit);
                             }
+                        } else {
+                            Toast.makeText(requireContext(), getString(R.string.toast_empty_fields), Toast.LENGTH_SHORT).show();
                         }
                     } catch (NumberFormatException e) {
                         Toast.makeText(requireContext(), getString(R.string.toast_invalid_number), Toast.LENGTH_SHORT).show();
+                    } catch (Exception e) {
+                        Toast.makeText(requireContext(), "Error procesando el examen: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton(getString(R.string.action_cancel), null)
@@ -161,7 +167,9 @@ public class ExamsFragment extends Fragment implements ExamsAdapter.OnExamAction
                 .setTitle(getString(R.string.dialog_delete_exam_title))
                 .setMessage(getString(R.string.dialog_delete_exam_msg))
                 .setPositiveButton(getString(R.string.action_delete), (dialog, which) -> {
-                    viewModel.deleteExam(examInfo.getId());
+                    if (examInfo != null && examInfo.getId() != null) {
+                        viewModel.deleteExam(examInfo.getId());
+                    }
                 })
                 .setNegativeButton(getString(R.string.action_cancel), null)
                 .show();
