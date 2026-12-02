@@ -8,14 +8,18 @@ import com.example.classly.data.repository.DataRepository;
 import java.util.List;
 
 /**
- * ViewModel para gestionar el estado y la lógica de negocio de las asignaturas.
- * Hereda de BaseViewModel utilizando hilos secundarios (ExecutorService) y máquina de estados (UiState).
+ * ViewModel encargado de la gestión del estado y lógica de negocio de las Asignaturas/Materias.
+ * 
+ * Implementa operaciones asincrónicas mediante ExecutorService y transmisión de resultados con LiveData.postValue().
  */
 public class SubjectsViewModel extends BaseViewModel {
-    private static final String TAG = "ClassLyDebug";
 
+    private static final String TAG = "ClassLyDebug";
     private final MutableLiveData<List<SubjectInfo>> subjectsLiveData = new MutableLiveData<>();
 
+    /**
+     * Carga la lista de materias en segundo plano.
+     */
     public void loadSubjects() {
         uiStateLiveData.setValue(UiState.LOADING);
         Log.d(TAG, "SubjectsViewModel: Cargando asignaturas en hilo secundario.");

@@ -10,10 +10,14 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * ViewModel para el CalendarFragment. Hereda de BaseViewModel gestionando de forma asincrónica
- * todos los exámenes y trabajos prácticos, eliminando cualquier llamada directa desde la vista al repositorio.
+ * ViewModel que gestiona de manera unificada los eventos de exámenes y trabajos prácticos para el CalendarFragment.
+ * 
+ * Desacoplamiento MVVM:
+ * Elimina todo acceso directo desde el Fragment hacia el repositorio, canalizando las consultas, filtrados por fecha
+ * e inserciones a través de hilos secundarios con ExecutorService y postValue().
  */
 public class CalendarViewModel extends BaseViewModel {
+
     private static final String TAG = "ClassLyDebug";
 
     private final MutableLiveData<List<ExamInfo>> allExamsLiveData = new MutableLiveData<>();
@@ -22,6 +26,9 @@ public class CalendarViewModel extends BaseViewModel {
     private final MutableLiveData<List<ExamInfo>> examsForDateLiveData = new MutableLiveData<>();
     private final MutableLiveData<List<AssignmentInfo>> assignmentsForDateLiveData = new MutableLiveData<>();
 
+    /**
+     * Carga de forma asincrónica todos los exámenes y TPs para decorar los días del calendario.
+     */
     public void loadAllEventDays() {
         uiStateLiveData.setValue(UiState.LOADING);
         executorService.execute(() -> {
@@ -39,6 +46,11 @@ public class CalendarViewModel extends BaseViewModel {
         });
     }
 
+    /**
+     * Filtra en un hilo secundario los exámenes y TPs correspondientes a la fecha seleccionada.
+     *
+     * @param dateStr Fecha en formato "YYYY-MM-DD".
+     */
     public void loadEventsForDate(String dateStr) {
         uiStateLiveData.setValue(UiState.LOADING);
         Log.d(TAG, "CalendarViewModel: Cargando eventos para la fecha " + dateStr + " en hilo secundario.");

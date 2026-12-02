@@ -16,25 +16,47 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Repositorio central de datos que implementa el patrón Singleton.
- * Integra la base de datos local con Room (ORM & SQLite) junto con un respaldo en memoria,
- * incorporando manejo robusto de excepciones (try/catch) y auditoría con Logcat.
+ * Repositorio Central de Datos de la aplicación ClassLy.
+ * 
+ * Conceptos de Arquitectura y Patrones de Diseño:
+ * 1. Patrón Singleton: Garantiza un único punto de acceso global y centralizado a todos los datos de la app.
+ * 2. Patrón Repository: Abstrae el origen de los datos (ya sea la base de datos local Room/SQLite o listas en memoria),
+ *    proporcionando una API limpia e uniforme a los ViewModels sin acoplarlos a los detalles de almacenamiento.
+ * 3. Manejo de Hilos (Multi-threading): Ejecuta las operaciones de siembra e inicialización en hilos secundarios (new Thread)
+ *    para evitar el bloqueo del Hilo Principal de Interfaz de Usuario (UI Main Thread).
+ * 4. Resiliencia y Logcat: Incorpora bloques try/catch detallados con registros de depuración (Log.d, Log.i, Log.e).
  */
 public class DataRepository {
+
+    // Etiqueta para filtrado de registros de auditoría en Logcat
     private static final String TAG = "ClassLyDebug";
+    // Instancia única (Singleton) del repositorio
     private static DataRepository instance;
+
+    // Referencia a la base de datos local SQLite mediante el ORM Room
     private AppDatabase database;
+    // Flag booleano que indica si Room ha sido inicializado correctamente
     private boolean useRoom = false;
 
+    // Listas de respaldo en memoria principal para acceso inmediato y fallback offline
     private final List<ClassInfo> memoryClasses = new ArrayList<>();
     private final List<ExamInfo> memoryExams = new ArrayList<>();
     private final List<SubjectInfo> memorySubjects = new ArrayList<>();
     private final List<AssignmentInfo> memoryAssignments = new ArrayList<>();
 
+    /**
+     * Constructor privado para impedir la instanciación directa externa (Patrón Singleton).
+     * Inicializa el conjunto de datos de prueba (dummy data).
+     */
     private DataRepository() {
         initDummyData();
     }
 
+    /**
+     * Obtiene la instancia única Singleton de DataRepository de forma thread-safe (sincronizada).
+     *
+     * @return Instancia activa de DataRepository.
+     */
     public static synchronized DataRepository getInstance() {
         if (instance == null) {
             instance = new DataRepository();
@@ -42,12 +64,20 @@ public class DataRepository {
         return instance;
     }
 
+    /**
+     * Inicializa la base de datos Room (SQLite ORM) utilizando el Contexto de la aplicación.
+     * Si Room falla al cargarse, el repositorio continúa operando de forma transparente con la memoria.
+     *
+     * @param context Contexto de Android para construir la base de datos.
+     */
     public static void init(Context context) {
         getInstance();
         if (!instance.useRoom && context != null) {
             try {
+                // Obtención de la instancia Singleton de AppDatabase
                 instance.database = AppDatabase.getInstance(context);
                 instance.useRoom = true;
+                // Siembra de datos iniciales en la base de datos en segundo plano
                 instance.seedInitialDataIfNeeded();
                 Log.i(TAG, "DataRepository: Base de datos Room (SQLite ORM) inicializada correctamente.");
             } catch (Exception e) {
@@ -56,7 +86,11 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Carga datos iniciales ficticios (dummy data) en las listas en memoria.
+     */
     private void initDummyData() {
+        // Clases y horarios académicos iniciales
         memoryClasses.add(new ClassInfo("Matemáticas II", "08:00 - 10:00", "Aula 302", "Dr. García", 0));
         memoryClasses.add(new ClassInfo("Programación", "10:00 - 12:00", "Lab 1", "Ing. Pérez", 0));
         memoryClasses.add(new ClassInfo("Física I", "09:00 - 11:00", "Aula 201", "Lic. Blanco", 1));
@@ -66,23 +100,31 @@ public class DataRepository {
         memoryClasses.add(new ClassInfo("Física I", "09:00 - 11:00", "Aula 201", "Lic. Blanco", 4));
         memoryClasses.add(new ClassInfo("Sistemas", "11:00 - 13:00", "Aula 105", "Dra. Torres", 4));
 
+        // Exámenes iniciales
         memoryExams.add(new ExamInfo("Física I", "2026-09-25", "Parcial", "Termodinámica"));
         memoryExams.add(new ExamInfo("Matemáticas II", "2026-10-02", "Parcial", "Integrales Multiples"));
         memoryExams.add(new ExamInfo("Programación", "2026-10-10", "Final", "Estructuras de Datos"));
 
+        // Asignaturas o materias iniciales
         memorySubjects.add(new SubjectInfo("Matemáticas II", 80, 8.5, true, 8.0));
         memorySubjects.add(new SubjectInfo("Física I", 64, 7.2, false, 0.0));
         memorySubjects.add(new SubjectInfo("Programación", 96, 9.0, true, 7.0));
         memorySubjects.add(new SubjectInfo("Sistemas", 64, 8.0, false, 0.0));
 
+        // Trabajos prácticos iniciales
         memoryAssignments.add(new AssignmentInfo("Programación", "2026-09-28", "TP 1: Estructuras", "Implementar árboles binarios"));
         memoryAssignments.add(new AssignmentInfo("Física I", "2026-10-05", "Informe de Laboratorio", "Práctica de péndulo"));
     }
 
+    /**
+     * Siembra los datos de prueba iniciales en la base de datos SQLite con Room si está vacía.
+     * Esta tarea se ejecuta expresamente en un hilo secundario (Thread) para no bloquear la UI.
+     */
     private void seedInitialDataIfNeeded() {
         if (!useRoom || database == null) return;
         new Thread(() -> {
             try {
+                // Verificar si la base de datos está vacía antes de insertar
                 if (database.subjectDao().getAllSubjects().isEmpty()) {
                     for (SubjectInfo s : memorySubjects) {
                         database.subjectDao().insertSubject(new SubjectEntity(s.getId(), s.getName(), s.getHours(), s.getAverageGrade(), s.isPromotional(), s.getPromotionGrade(), s.getPartialsCount()));
@@ -104,6 +146,17 @@ public class DataRepository {
         }).start();
     }
 
+    // ==========================================
+    // OPERACIONES CRUD: CLASES Y HORARIOS
+    // ==========================================
+
+    /**
+     * Obtiene las clases filtradas por el día de la semana.
+     * Intenta consultar Room en primera instancia; si falla, filtra la lista en memoria.
+     *
+     * @param dayIndex Día de la semana (0 a 4).
+     * @return Lista de clases del día.
+     */
     public List<ClassInfo> getClassesByDay(int dayIndex) {
         try {
             if (useRoom && database != null) {
@@ -120,6 +173,10 @@ public class DataRepository {
         return memoryClasses.stream().filter(c -> c.getDayIndex() == dayIndex).collect(Collectors.toList());
     }
 
+    /**
+     * Agrega una nueva clase tanto a la memoria como a SQLite vía Room.
+     * @param classInfo Objeto ClassInfo a agregar.
+     */
     public void addClass(ClassInfo classInfo) {
         try {
             memoryClasses.add(classInfo);
@@ -132,6 +189,10 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Actualiza los datos de una clase existente por su ID.
+     * @param updatedClass Objeto ClassInfo con la información actualizada.
+     */
     public void updateClass(ClassInfo updatedClass) {
         try {
             for (int i = 0; i < memoryClasses.size(); i++) {
@@ -149,6 +210,10 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Elimina una clase de la base de datos y de la memoria por su ID.
+     * @param id Clave primaria de la clase.
+     */
     public void deleteClass(String id) {
         try {
             memoryClasses.removeIf(c -> c.getId().equals(id));
@@ -161,6 +226,14 @@ public class DataRepository {
         }
     }
 
+    // ==========================================
+    // OPERACIONES CRUD: EXÁMENES Y EVALUACIONES
+    // ==========================================
+
+    /**
+     * Obtiene la lista completa de exámenes.
+     * @return Lista de ExamInfo.
+     */
     public List<ExamInfo> getExams() {
         try {
             if (useRoom && database != null) {
@@ -177,6 +250,10 @@ public class DataRepository {
         return new ArrayList<>(memoryExams);
     }
 
+    /**
+     * Guarda un nuevo examen en el repositorio.
+     * @param examInfo Objeto ExamInfo.
+     */
     public void addExam(ExamInfo examInfo) {
         try {
             memoryExams.add(examInfo);
@@ -189,6 +266,10 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Actualiza la información de un examen existente.
+     * @param updatedExam Examen modificado.
+     */
     public void updateExam(ExamInfo updatedExam) {
         try {
             for (int i = 0; i < memoryExams.size(); i++) {
@@ -206,6 +287,10 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Elimina un examen por su ID.
+     * @param id Clave primaria del examen.
+     */
     public void deleteExam(String id) {
         try {
             memoryExams.removeIf(e -> e.getId().equals(id));
@@ -218,6 +303,14 @@ public class DataRepository {
         }
     }
 
+    // ==========================================
+    // OPERACIONES CRUD: ASIGNATURAS / MATERIAS
+    // ==========================================
+
+    /**
+     * Obtiene todas las asignaturas.
+     * @return Lista de SubjectInfo.
+     */
     public List<SubjectInfo> getSubjects() {
         try {
             if (useRoom && database != null) {
@@ -234,6 +327,10 @@ public class DataRepository {
         return new ArrayList<>(memorySubjects);
     }
 
+    /**
+     * Agrega una nueva materia a la base de datos y memoria.
+     * @param subjectInfo Asignatura a guardar.
+     */
     public void addSubject(SubjectInfo subjectInfo) {
         try {
             memorySubjects.add(subjectInfo);
@@ -246,6 +343,10 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Actualiza los datos de una materia guardada.
+     * @param updatedSubject Materia modificada.
+     */
     public void updateSubject(SubjectInfo updatedSubject) {
         try {
             for (int i = 0; i < memorySubjects.size(); i++) {
@@ -263,6 +364,10 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Elimina una materia por su ID.
+     * @param id Clave primaria de la asignatura.
+     */
     public void deleteSubject(String id) {
         try {
             memorySubjects.removeIf(s -> s.getId().equals(id));
@@ -275,6 +380,14 @@ public class DataRepository {
         }
     }
 
+    // ==========================================
+    // OPERACIONES CRUD: TRABAJOS PRÁCTICOS (TPs)
+    // ==========================================
+
+    /**
+     * Recupera todos los trabajos prácticos.
+     * @return Lista de AssignmentInfo.
+     */
     public List<AssignmentInfo> getAssignments() {
         try {
             if (useRoom && database != null) {
@@ -291,6 +404,10 @@ public class DataRepository {
         return new ArrayList<>(memoryAssignments);
     }
 
+    /**
+     * Agrega un trabajo práctico.
+     * @param assignmentInfo Trabajo práctico a guardar.
+     */
     public void addAssignment(AssignmentInfo assignmentInfo) {
         try {
             memoryAssignments.add(assignmentInfo);
@@ -303,6 +420,10 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Actualiza un trabajo práctico existente.
+     * @param updatedAssignment Trabajo práctico modificado.
+     */
     public void updateAssignment(AssignmentInfo updatedAssignment) {
         try {
             for (int i = 0; i < memoryAssignments.size(); i++) {
@@ -320,6 +441,10 @@ public class DataRepository {
         }
     }
 
+    /**
+     * Elimina un trabajo práctico por su ID.
+     * @param id Clave de la tarea.
+     */
     public void deleteAssignment(String id) {
         try {
             memoryAssignments.removeIf(a -> a.getId().equals(id));

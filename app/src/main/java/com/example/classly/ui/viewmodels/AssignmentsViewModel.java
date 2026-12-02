@@ -8,12 +8,13 @@ import com.example.classly.data.repository.DataRepository;
 import java.util.List;
 
 /**
- * ViewModel para gestionar el estado y la lógica de negocio de los trabajos prácticos (TPs).
- * Hereda de BaseViewModel utilizando hilos secundarios (ExecutorService) y máquina de estados (UiState).
+ * ViewModel que administra el estado y la lógica de los Trabajos Prácticos (TPs).
+ * 
+ * Utiliza ExecutorService para la ejecución en segundo plano y postValue() para notificar a la UI.
  */
 public class AssignmentsViewModel extends BaseViewModel {
-    private static final String TAG = "ClassLyDebug";
 
+    private static final String TAG = "ClassLyDebug";
     private final MutableLiveData<List<AssignmentInfo>> assignmentsLiveData = new MutableLiveData<>();
 
     public void loadAssignments() {

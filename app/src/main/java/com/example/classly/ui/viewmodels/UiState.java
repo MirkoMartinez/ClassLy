@@ -1,8 +1,12 @@
 package com.example.classly.ui.viewmodels;
 
 /**
- * Máquina de estados (Enum) para el feedback visual en la interfaz de usuario,
- * indicando si una operación se encuentra cargando, si fue exitosa o si ocurrió un error.
+ * Enumeración que representa la máquina de estados de la Interfaz de Usuario (UI State Machine).
+ * 
+ * Permite gestionar de manera uniforme y declarativa el ciclo de vida de la presentación visual:
+ * - LOADING: Se está ejecutando una operación asincrónica en segundo plano (ej. mostrando un ProgressBar).
+ * - SUCCESS: La operación finalizó con éxito y los datos están listos para ser renderizados.
+ * - ERROR: Ocurrió una excepción o fallo de red/persistencia (ej. mostrando un mensaje de error o Toast).
  */
 public enum UiState {
     LOADING,

@@ -14,11 +14,16 @@ import java.util.List;
 import retrofit2.Response;
 
 /**
- * ViewModel para el HomeFragment. Hereda de BaseViewModel aplicando asincronismo con ExecutorService
- * y máquina de estados (UiState). Integra SharedPreferences (UserPreferencesHelper), Retrofit (ApiService)
- * y gestión de conectividad (NetworkUtils).
+ * ViewModel para el HomeFragment (Dashboard).
+ * 
+ * Integración Multicapa:
+ * 1. SharedPreferences (UserPreferencesHelper): Carga el nombre del estudiante guardado en persistencia ligera.
+ * 2. Repositorio / Room: Carga la próxima clase y el examen más próximo.
+ * 3. Retrofit (ApiService) + NetworkUtils: Verifica la conectividad a Internet; si hay red, realiza una llamada a la API REST.
+ * 4. Multihilo con ExecutorService y máquinas de estado (UiState) en segundo plano.
  */
 public class HomeViewModel extends BaseViewModel {
+
     private static final String TAG = "ClassLyDebug";
 
     private final MutableLiveData<ClassInfo> nextClassLiveData = new MutableLiveData<>();
@@ -26,24 +31,30 @@ public class HomeViewModel extends BaseViewModel {
     private final MutableLiveData<String> studentNameLiveData = new MutableLiveData<>();
     private final MutableLiveData<String> remoteAnnouncementLiveData = new MutableLiveData<>();
 
+    /**
+     * Carga todos los datos requeridos por la pantalla de inicio en un hilo secundario.
+     *
+     * @param context Contexto necesario para acceder a SharedPreferences y ConnectivityManager.
+     */
     public void loadHomeData(Context context) {
         uiStateLiveData.setValue(UiState.LOADING);
         Log.d(TAG, "HomeViewModel: Cargando datos de inicio en hilo secundario.");
 
         executorService.execute(() -> {
             try {
-                // 1. Cargar nombre desde SharedPreferences
+                // 1. Cargar nombre del alumno desde SharedPreferences
                 if (context != null) {
                     UserPreferencesHelper userPrefs = new UserPreferencesHelper(context);
                     String name = userPrefs.getUserName();
                     studentNameLiveData.postValue(name);
                 }
 
-                // 2. Cargar clases y exámenes locales desde Room / DataRepository
+                // 2. Cargar la próxima clase desde DataRepository / Room
                 List<ClassInfo> todayClasses = DataRepository.getInstance().getClassesByDay(0);
                 ClassInfo nextClass = todayClasses.isEmpty() ? null : todayClasses.get(0);
                 nextClassLiveData.postValue(nextClass);
 
+                // 3. Buscar el examen más cercano en el tiempo
                 List<ExamInfo> exams = DataRepository.getInstance().getExams();
                 ExamInfo nearest = null;
                 int minDays = Integer.MAX_VALUE;
@@ -56,7 +67,7 @@ public class HomeViewModel extends BaseViewModel {
                 }
                 nearestExamLiveData.postValue(nearest);
 
-                // 3. Consumo de API REST mediante Retrofit con verificación de red
+                // 4. Consumo de API REST vía Retrofit con verificación de red
                 if (context != null && NetworkUtils.isNetworkAvailable(context)) {
                     Log.d(TAG, "HomeViewModel: Conexión activa. Consumiendo API REST vía Retrofit.");
                     try {

@@ -8,14 +8,21 @@ import com.example.classly.data.repository.DataRepository;
 import java.util.List;
 
 /**
- * ViewModel para gestionar el estado y la lógica de negocio de los exámenes y evaluaciones.
- * Hereda de BaseViewModel utilizando hilos secundarios (ExecutorService) y máquina de estados (UiState).
+ * ViewModel encargado del estado y la lógica de negocio para la pantalla de Exámenes.
+ * 
+ * Características:
+ * - Hereda de BaseViewModel delegando el trabajo asincrónico a ExecutorService.
+ * - Actualizaciones seguras mediante postValue() desde hilos secundarios al Hilo Principal.
+ * - Registros en Logcat con try/catch para monitoreo.
  */
 public class ExamsViewModel extends BaseViewModel {
-    private static final String TAG = "ClassLyDebug";
 
+    private static final String TAG = "ClassLyDebug";
     private final MutableLiveData<List<ExamInfo>> examsLiveData = new MutableLiveData<>();
 
+    /**
+     * Carga todos los exámenes en un hilo secundario y publica el resultado en el LiveData.
+     */
     public void loadExams() {
         uiStateLiveData.setValue(UiState.LOADING);
         Log.d(TAG, "ExamsViewModel: Cargando exámenes en hilo secundario.");
@@ -35,10 +42,16 @@ public class ExamsViewModel extends BaseViewModel {
         });
     }
 
+    /**
+     * Retorna el LiveData observable de exámenes.
+     */
     public LiveData<List<ExamInfo>> getExams() {
         return examsLiveData;
     }
 
+    /**
+     * Guarda un examen en segundo plano.
+     */
     public void addExam(ExamInfo examInfo) {
         uiStateLiveData.setValue(UiState.LOADING);
         Log.d(TAG, "ExamsViewModel: Añadiendo examen " + examInfo.getSubject());
@@ -56,6 +69,9 @@ public class ExamsViewModel extends BaseViewModel {
         });
     }
 
+    /**
+     * Modifica un examen en segundo plano.
+     */
     public void updateExam(ExamInfo examInfo) {
         uiStateLiveData.setValue(UiState.LOADING);
         Log.d(TAG, "ExamsViewModel: Actualizando examen ID " + examInfo.getId());
@@ -73,6 +89,9 @@ public class ExamsViewModel extends BaseViewModel {
         });
     }
 
+    /**
+     * Elimina un examen por su ID en segundo plano.
+     */
     public void deleteExam(String id) {
         uiStateLiveData.setValue(UiState.LOADING);
         Log.d(TAG, "ExamsViewModel: Eliminando examen ID " + id);

@@ -10,9 +10,12 @@ import com.example.classly.databinding.ItemSubjectBinding;
 import java.util.List;
 
 /**
- * Adaptador para RecyclerView que muestra la lista de asignaturas o materias cursadas.
- * Muestra información sobre la carga horaria, promedio de calificaciones y el estado de promoción
- * (promocionado o va a final), junto con botones para editar y eliminar.
+ * Adaptador de RecyclerView para renderizar la lista de materias y asignaturas cursadas.
+ * 
+ * Lógica de Negocio en Adaptador:
+ * - Calcula y muestra badges de estado de promoción: "Promocionando" (en verde) o "Va a Final" (en naranja)
+ *   según si el promedio de calificaciones supera la nota exigida de promoción.
+ * - Utiliza ViewBinding (ItemSubjectBinding) y la interfaz OnSubjectActionListener para comunicar eventos.
  */
 public class SubjectsAdapter extends RecyclerView.Adapter<SubjectsAdapter.ViewHolder> {
 
@@ -20,7 +23,7 @@ public class SubjectsAdapter extends RecyclerView.Adapter<SubjectsAdapter.ViewHo
     private OnSubjectActionListener listener;
 
     /**
-     * Interfaz de callbacks para las acciones de edición y eliminación de materias.
+     * Interfaz de callbacks para las acciones sobre asignaturas.
      */
     public interface OnSubjectActionListener {
         void onEdit(SubjectInfo subjectInfo);
@@ -31,7 +34,7 @@ public class SubjectsAdapter extends RecyclerView.Adapter<SubjectsAdapter.ViewHo
      * Constructor del adaptador de materias.
      *
      * @param subjects Lista inicial de materias.
-     * @param listener Listener para acciones.
+     * @param listener Callback para la atención de eventos.
      */
     public SubjectsAdapter(List<SubjectInfo> subjects, OnSubjectActionListener listener) {
         this.subjects = subjects;
@@ -39,7 +42,7 @@ public class SubjectsAdapter extends RecyclerView.Adapter<SubjectsAdapter.ViewHo
     }
 
     /**
-     * Actualiza los datos de las materias y refresca el RecyclerView.
+     * Actualiza el conjunto de datos y refresca la vista del RecyclerView.
      *
      * @param newSubjects Nueva lista de materias.
      */
@@ -60,12 +63,12 @@ public class SubjectsAdapter extends RecyclerView.Adapter<SubjectsAdapter.ViewHo
         var context = holder.itemView.getContext();
         SubjectInfo item = subjects.get(position);
 
-        // Vinculación de nombre, horas y nota promedio
+        // Carga de información básica de la asignatura
         holder.binding.tvName.setText(item.getName());
         holder.binding.tvDetails.setText(context.getString(R.string.adapter_subject_details, item.getHours()));
         holder.binding.tvGrade.setText(String.valueOf(item.getAverageGrade()));
 
-        // Lógica para evaluar si la materia es promocionable y mostrar el estado correspondiente
+        // Evaluación de la condición de promoción y aplicación de estilos de color dinámicos
         if (item.isPromotional()) {
             holder.binding.tvPromoStatus.setVisibility(android.view.View.VISIBLE);
             if (item.getAverageGrade() >= item.getPromotionGrade()) {
@@ -81,7 +84,7 @@ public class SubjectsAdapter extends RecyclerView.Adapter<SubjectsAdapter.ViewHo
             holder.binding.tvPromoStatus.setVisibility(android.view.View.GONE);
         }
 
-        // Configuración de clics para editar o eliminar
+        // Clics para editar y eliminar
         holder.binding.btnEdit.setOnClickListener(v -> {
             if (listener != null) listener.onEdit(item);
         });
@@ -92,11 +95,11 @@ public class SubjectsAdapter extends RecyclerView.Adapter<SubjectsAdapter.ViewHo
 
     @Override
     public int getItemCount() {
-        return subjects.size();
+        return subjects != null ? subjects.size() : 0;
     }
 
     /**
-     * ViewHolder para los elementos de asignatura.
+     * ViewHolder contenedor de vistas.
      */
     public static class ViewHolder extends RecyclerView.ViewHolder {
         final ItemSubjectBinding binding;
